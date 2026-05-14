@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>REC Assistant</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            background: url("/static/bg.png") no-repeat center center/cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Dark overlay */
+        body::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(0, 0, 0, 0.7),
+                rgba(0, 0, 0, 0.85)
+            );
+            z-index: 0;
+        }
+
+        /* Chat container */
+        .chat-container {
+            position: relative;
+            z-index: 1;
+            width: 420px;
+            height: 600px;
+            backdrop-filter: blur(15px);
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        /* Header */
+        .header {
+            padding: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Chat area */
+        #chat {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            scroll-behavior: smooth;
+        }
+
+        /* Messages */
+        .msg {
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 12px;
+            max-width: 75%;
+            line-height: 1.4;
+        }
+
+        .user {
+            align-self: flex-end;
+            background: #3b82f6;
+            color: white;
+        }
+
+        .bot {
+            align-self: flex-start;
+            background: rgba(255,255,255,0.12);
+            color: #e5e7eb;
+        }
+
+        /* Input area */
+        .input-area {
+            display: flex;
+            padding: 10px;
+            background: rgba(0,0,0,0.4);
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            outline: none;
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+
+        input::placeholder {
+            color: #ccc;
+        }
+
+        button {
+            margin-left: 10px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: none;
+            background: #22c55e;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #16a34a;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="chat-container">
+
+    <div class="header">🎓 REC Assistant</div>
+
+    <!-- Chat area with welcome message -->
+    <div id="chat">
+        <div class="msg bot">
+            👋 Welcome to REC Assistant <br><br>
+            Ask me about:
+            <br>• Courses
+            <br>• Hostel
+            <br>• Placements
+            <br>• Admissions
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Ask about REC..." />
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+</div>
+
+<script>
+function sendMessage() {
+    let input = document.getElementById("userInput");
+    let message = input.value.trim();
+
+    if (!message) return;
+
+    let chat = document.getElementById("chat");
+
+    // remove welcome message after first input
+    if (chat.children.length === 1) {
+        chat.innerHTML = "";
+    }
+
+    // show user message
+    chat.innerHTML += `<div class="msg user">${message}</div>`;
+    input.value = "";
+
+    chat.scrollTop = chat.scrollHeight;
+
+    // typing indicator
+    let typing = document.createElement("div");
+    typing.className = "msg bot";
+    typing.innerText = "Typing...";
+    chat.appendChild(typing);
+
+    chat.scrollTop = chat.scrollHeight;
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: message })
+    })
+    .then(res => res.json())
+    .then(data => {
+        typing.remove();
+
+        chat.innerHTML += `<div class="msg bot">${data.response}</div>`;
+        chat.scrollTop = chat.scrollHeight;
+    });
+}
+
+// ENTER key support
+document.getElementById("userInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        sendMessage();
+    }
+});
+</script>
+
+</body>
+</html>
